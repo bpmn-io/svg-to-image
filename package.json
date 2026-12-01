@@ -1,6 +1,6 @@
 {
   "name": "@bpmn-io/svg-to-image",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Utility for generating images from SVG markup",
   "type": "module",
   "main": "./lib/index.js",
