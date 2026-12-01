@@ -57,6 +57,63 @@ describe('svgToImage', function() {
 
   });
 
+
+  describe('data URL export failure', function() {
+
+    const toDataURL = HTMLCanvasElement.prototype.toDataURL;
+
+    afterEach(function() {
+      HTMLCanvasElement.prototype.toDataURL = toDataURL;
+    });
+
+
+    it('should downscale if canvas cannot be exported', async function() {
+
+      // given
+      let calls = 0;
+
+      HTMLCanvasElement.prototype.toDataURL = function(...args) {
+
+        // canvas returns empty data URL if it is too large to export
+        return calls++ === 0 ? 'data:,' : toDataURL.apply(this, args);
+      };
+
+      // when
+      const image = await svgToImage(diagramSvg);
+
+      // then
+      expect(calls).to.eql(2);
+      expect(image).to.match(/^data:image\/png;base64,./);
+    });
+
+
+    it('should reject malformed data URL in linear time', async function() {
+
+      // given
+      // input causing exponential backtracking in a naive data URL regex
+      HTMLCanvasElement.prototype.toDataURL = function() {
+        return 'data:;' + ':;'.repeat(32);
+      };
+
+      const start = Date.now();
+
+      // when
+      let error;
+
+      try {
+        await svgToImage(diagramSvg);
+      } catch (e) {
+        error = e;
+      }
+
+      // then
+      expect(error).to.exist;
+      expect(error.message).to.match(/Could not convert SVG to image/);
+      expect(Date.now() - start).to.be.below(1000);
+    });
+
+  });
+
 });
 
 
